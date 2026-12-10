@@ -7,6 +7,13 @@ from troposphere import (
 
 from troposphere.awslambda import Function, Code, Permission, Environment, Url
 from troposphere.iam import Role, Policy
+from troposphere.validators import boolean
+
+
+class FunctionUrlPermission(Permission):
+    # CloudFormation supports this property; troposphere 4.5.3 predates it.
+    props = {**Permission.props, "InvokedViaFunctionUrl": (boolean, False)}
+
 
 # CloudFormation-шаблон
 t = Template()
@@ -90,6 +97,16 @@ t.add_resource(
         Action="lambda:InvokeFunctionUrl",
         FunctionUrlAuthType="NONE",
         FunctionName=lambda_fn.ref(),
+        Principal="*",
+    )
+)
+
+t.add_resource(
+    FunctionUrlPermission(
+        title="LambdaInvokeViaFunctionUrlPermission",
+        Action="lambda:InvokeFunction",
+        FunctionName=lambda_fn.ref(),
+        InvokedViaFunctionUrl=True,
         Principal="*",
     )
 )
